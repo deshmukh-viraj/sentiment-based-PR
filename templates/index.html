@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment-Based Product Recommendation System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            box-shadow: none;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .results h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .sentiment-positive {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .sentiment-negative {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .sentiment-neutral {
+            color: #ffc107;
+            font-weight: bold;
+        }
+
+        .recommendation-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .recommendation-item h4 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .recommendation-item .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .recommendation-item .stat {
+            background: #f0f0f0;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .recommendation-item .stat.positive {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .recommendation-item .stat.neutral {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .recommendation-item .stat.negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .badge-recommend {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-neutral {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .badge-not-recommend {
+            background: #dc3545;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: #0d47a1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-card .value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.5em;
+            }
+            
+            .card {
+                padding: 15px;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sentiment-Based Product Recommendation</h1>
+        
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('user-recommendations')">User Recommendations</button>
+                <button class="tab" onclick="switchTab('sentiment-analysis')">Sentiment Analysis</button>
+                <button class="tab" onclick="switchTab('product-recommendation')">Product Analysis</button>
+            </div>
+            
+            
+            <div id="user-recommendations" class="tab-content active">
+                <h2>Personalized Recommendations</h2>
+                <p>Enter a username to get personalized product recommendations using collaborative filtering combined with sentiment analysis.</p>
+                
+                <div class="info-box">
+                    <p>The system will find top 20 products via collaborative filtering, then filter to top 5 by positive sentiment percentage.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" placeholder="Try: mike, lisa, chris, sandy, james">
+                    <p style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                        <strong>CF-eligible users:</strong> mike, lisa, chris, sandy, james - they get personalized recommendations. New users get popular products.
+                    </p>
+                </div>
+                
+                <button class="btn" onclick="getUserRecommendations()">Get Recommendations</button>
+                
+                <div id="user-results" class="results" style="display: none;"></div>
+                <div id="user-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing products...</p>
+                </div>
+            </div>
+            
+            <!-- Sentiment Analysis Tab -->
+            <div id="sentiment-analysis" class="tab-content">
+                <h2>Sentiment Analysis</h2>
+                <p>Analyze the sentiment of a product review. The system will predict whether the review is positive or negative.</p>
+                
+                <div class="form-group">
+                    <label for="review-text">Review Text:</label>
+                    <textarea id="review-text" placeholder="Enter a product review..."></textarea>
+                </div>
+                
+                <button class="btn" onclick="analyzeSentiment()">Analyze Sentiment</button>
+                <button class="btn btn-secondary" onclick="clearSentiment()">Clear</button>
+                
+                <div id="sentiment-results" class="results" style="display: none;"></div>
+                <div id="sentiment-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing sentiment...</p>
+                </div>
+            </div>
+            
+            <!-- Product Recommendation Tab -->
+            <div id="product-recommendation" class="tab-content">
+                <h2>Product Analysis</h2>
+                <p>Analyze multiple reviews for a product to get an overall recommendation.</p>
+                
+                <div class="form-group">
+                    <label for="product-reviews">Product Reviews (one per line):</label>
+                    <textarea id="product-reviews" placeholder="Enter product reviews, one per line..." style="min-height: 150px;"></textarea>
+                </div>
+                
+                <button class="btn" onclick="analyzeProduct()">Analyze Product</button>
+                <button class="btn btn-secondary" onclick="clearProduct()">Clear</button>
+                
+                <div id="product-results" class="results" style="display: none;"></div>
+                <div id="product-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing reviews...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>About This System</h2>
+            <p>This recommendation system combines collaborative filtering with sentiment analysis to provide personalized product recommendations.</p>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="value" id="model-name">-</div>
+                    <div class="label">Sentiment Model</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value" id="total-products">-</div>
+                    <div class="label">Products</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value" id="total-users">-</div>
+                    <div class="label">Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value" id="threshold">-</div>
+                    <div class="label">Threshold</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // API Base URL - adjust if needed
+        const API_BASE = window.location.origin;
+        
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+        
+        // Fetch model info on load
+        async function loadModelInfo() {
+            try {
+                const response = await fetch(`${API_BASE}/model_info`);
+                const data = await response.json();
+                
+                document.getElementById('model-name').textContent = data.sentiment_model || 'Unknown';
+                document.getElementById('total-products').textContent = data.n_products || '0';
+                document.getElementById('total-users').textContent = data.n_users_user_based || '0';
+                document.getElementById('threshold').textContent = data.threshold || '0.5';
+            } catch (error) {
+                console.error('Failed to load model info:', error);
+            }
+        }
+        
+        // User Recommendations
+        async function getUserRecommendations() {
+            const username = document.getElementById('username').value.trim();
+            
+            if (!username) {
+                showError('user-results', 'Please enter a username');
+                return;
+            }
+            
+            showLoading('user-loading', true);
+            hideResults('user-results');
+            
+            try {
+                const response = await fetch(`${API_BASE}/recommend_for_user`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        top_n_candidates: 20,
+                        top_n_final: 5
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || data.reason || 'Failed to get recommendations');
+                }
+                
+                displayUserRecommendations(data);
+            } catch (error) {
+                showError('user-results', error.message);
+            } finally {
+                showLoading('user-loading', false);
+            }
+        }
+        
+        function displayUserRecommendations(data) {
+            const resultsDiv = document.getElementById('user-results');
+            
+            // Handle cold-start users
+            const isColdStart = data.is_cold_start || false;
+            const method = data.cf_method || 'Collaborative Filtering + Sentiment';
+            
+            let html = `
+                <h3>${isColdStart ? 'Popular Products' : `Personalized Picks for "${data.username}"`}</h3>
+                <p style="color: ${isColdStart ? '#e67e22' : '#27ae60'}; font-weight: 500;">
+                    ${isColdStart ? '⚠️ New user - showing popular products with excellent sentiment' : `✓ Method: ${method}`}
+                </p>
+            `;
+            
+            if (data.recommendations && data.recommendations.length > 0) {
+                data.recommendations.forEach((rec, index) => {
+                    const badgeClass = rec.recommendation === 'RECOMMEND' ? 'badge-recommend' : 
+                                      rec.recommendation === 'NEUTRAL' ? 'badge-neutral' : 'badge-not-recommend';
+                    const statClass = rec.positive_percentage >= 70 ? 'positive' : 
+                                     rec.positive_percentage >= 50 ? 'neutral' : 'negative';
+                    
+                    html += `
+                        <div class="recommendation-item">
+                            <h4>${index + 1}. ${escapeHtml(rec.product)}</h4>
+                            <div class="stats">
+                                ${!isColdStart ? `<span class="stat" style="background: #e3f2fd;">CF Score: ${rec.cf_score.toFixed(2)}</span>` : ''}
+                                <span class="stat ${statClass}">${rec.positive_percentage}% positive</span>
+                                <span class="stat">${rec.n_reviews} reviews</span>
+                                <span class="badge ${badgeClass}">${rec.recommendation}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                html += '<p>No recommendations found for this user.</p>';
+            }
+            
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+        
+        // Sentiment Analysis
+        async function analyzeSentiment() {
+            const text = document.getElementById('review-text').value.trim();
+            
+            if (!text) {
+                showError('sentiment-results', 'Please enter a review');
+                return;
+            }
+            
+            showLoading('sentiment-loading', true);
+            hideResults('sentiment-results');
+            
+            try {
+                const response = await fetch(`${API_BASE}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to analyze sentiment');
+                }
+                
+                displaySentimentResults(data);
+            } catch (error) {
+                showError('sentiment-results', error.message);
+            } finally {
+                showLoading('sentiment-loading', false);
+            }
+        }
+        
+        function displaySentimentResults(data) {
+            const resultsDiv = document.getElementById('sentiment-results');
+            const sentimentClass = data.label === 'Positive' ? 'sentiment-positive' : 'sentiment-negative';
+            const badgeClass = data.recommendation === 'RECOMMEND' ? 'badge-recommend' : 
+                              data.recommendation === 'NEUTRAL' ? 'badge-neutral' : 'badge-not-recommend';
+            
+            resultsDiv.innerHTML = `
+                <h3>Sentiment Analysis Result</h3>
+                <p>Sentiment: <span class="${sentimentClass}">${data.label}</span></p>
+                <p>Confidence: ${(data.confidence * 100).toFixed(1)}%</p>
+                <p>Probability: ${(data.probability * 100).toFixed(1)}% positive</p>
+                <p>Recommendation: <span class="badge ${badgeClass}">${data.recommendation}</span></p>
+            `;
+            resultsDiv.style.display = 'block';
+        }
+        
+        function clearSentiment() {
+            document.getElementById('review-text').value = '';
+            hideResults('sentiment-results');
+        }
+        
+        // Product Analysis
+        async function analyzeProduct() {
+            const reviewsText = document.getElementById('product-reviews').value.trim();
+            
+            if (!reviewsText) {
+                showError('product-results', 'Please enter at least one review');
+                return;
+            }
+            
+            const reviews = reviewsText.split('\n').filter(r => r.trim());
+            
+            if (reviews.length < 3) {
+                showError('product-results', 'Please enter at least 3 reviews for reliable analysis');
+                return;
+            }
+            
+            showLoading('product-loading', true);
+            hideResults('product-results');
+            
+            try {
+                const response = await fetch(`${API_BASE}/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reviews: reviews })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to analyze product');
+                }
+                
+                displayProductResults(data);
+            } catch (error) {
+                showError('product-results', error.message);
+            } finally {
+                showLoading('product-loading', false);
+            }
+        }
+        
+        function displayProductResults(data) {
+            const resultsDiv = document.getElementById('product-results');
+            const badgeClass = data.recommendation === 'RECOMMEND' ? 'badge-recommend' : 
+                              data.recommendation === 'NEUTRAL' ? 'badge-neutral' : 'badge-not-recommend';
+            
+            let html = `
+                <h3>Product Analysis Result</h3>
+                <p>Reviews Analyzed: ${data.n_reviews}</p>
+            `;
+            
+            if (data.mean_sentiment !== null) {
+                const sentimentClass = data.mean_sentiment >= 0.7 ? 'sentiment-positive' : 
+                                      data.mean_sentiment >= 0.5 ? 'sentiment-neutral' : 'sentiment-negative';
+                html += `
+                    <p>Average Sentiment: <span class="${sentimentClass}">${(data.mean_sentiment * 100).toFixed(1)}%</span></p>
+                    <p>Confidence: ${data.confidence}</p>
+                    <p>Recommendation: <span class="badge ${badgeClass}">${data.recommendation}</span></p>
+                `;
+            } else {
+                html += `<p class="error-message">${data.reason || 'Insufficient data for analysis'}</p>`;
+            }
+            
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+        
+        function clearProduct() {
+            document.getElementById('product-reviews').value = '';
+            hideResults('product-results');
+        }
+        
+        // Utility functions
+        function showLoading(elementId, show) {
+            const element = document.getElementById(elementId);
+            if (show) {
+                element.classList.add('show');
+            } else {
+                element.classList.remove('show');
+            }
+        }
+        
+        function hideResults(elementId) {
+            document.getElementById(elementId).style.display = 'none';
+        }
+        
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="error-message">${escapeHtml(message)}</div>`;
+            element.style.display = 'block';
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadModelInfo);
+        
+        // Handle Enter key
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') getUserRecommendations();
+        });
+    </script>
+</body>
+</html>

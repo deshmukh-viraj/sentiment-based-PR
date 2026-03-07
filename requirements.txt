@@ -1,0 +1,11 @@
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+nltk
+ipykernel
+nltk
+#scikit-surprise
+xgboost
+lightgbm
